@@ -21,6 +21,10 @@ import {
   formatINRCompact,
   getCallsDone,
   getFollowUpBucket,
+  getLeadClosedMonth,
+  getMonthKey,
+  getMonthLabel,
+  getMonthOffsetKey,
   getPersonDailyTarget,
 } from '../data/leads.js';
 
@@ -56,7 +60,7 @@ export default function AnalyticsView({
   onAssignLead,
   onOpenAdd,
 }) {
-  const [summaryTab, setSummaryTab] = useState('source');
+  const [summaryTab, setSummaryTab] = useState('monthly');
 
   const stats = useMemo(() => {
     const total = scopedLeads.length;
@@ -133,6 +137,53 @@ export default function AnalyticsView({
       return { name: v.name, count, pct: Math.round((count / maxCount) * 100) };
     }).filter((v) => v.count > 0);
   }, [scopedLeads]);
+
+  const monthlyData = useMemo(() => {
+    const keys = [
+      { key: getMonthOffsetKey(-1), tag: 'Last Month' },
+      { key: getMonthOffsetKey(0), tag: 'This Month' },
+      { key: getMonthOffsetKey(1), tag: 'Next Month' },
+    ];
+    const thisMonthKey = keys[1].key;
+
+    return keys.map(({ key, tag }) => {
+      const closedLeads = scopedLeads.filter(
+        (l) => l.status === 'Won' && getLeadClosedMonth(l) === key
+      );
+      const expectedLeads = scopedLeads.filter((l) => {
+        if (!['Quote Sent', 'Negotiation', 'Site Survey'].includes(l.status)) {
+          return false;
+        }
+        const mKey = getMonthKey(l.nextFollowUpDate) || thisMonthKey;
+        return mKey === key;
+      });
+      return {
+        month: getMonthLabel(key),
+        tag,
+        Closed: closedLeads.length,
+        closedValue: closedLeads.reduce((s, l) => s + (Number(l.dealValue) || 0), 0),
+        Expected: expectedLeads.length,
+        expectedValue: expectedLeads.reduce(
+          (s, l) => s + (Number(l.dealValue) || 0),
+          0
+        ),
+      };
+    });
+  }, [scopedLeads]);
+
+  const monthTotals = useMemo(() => {
+    const last = monthlyData[0] || { Closed: 0, closedValue: 0 };
+    const curr = monthlyData[1] || { Closed: 0, closedValue: 0, Expected: 0, expectedValue: 0 };
+    const next = monthlyData[2] || { Expected: 0, expectedValue: 0 };
+    return {
+      lastClosed: last.Closed,
+      lastValue: last.closedValue,
+      thisClosed: curr.Closed,
+      thisValue: curr.closedValue,
+      expectedCount: curr.Expected + next.Expected,
+      expectedValue: curr.expectedValue + next.expectedValue,
+    };
+  }, [monthlyData]);
 
   const teamData = useMemo(
     () =>
@@ -347,6 +398,7 @@ export default function AnalyticsView({
         <div className="card-header">
           <div className="pill-tabs">
             {[
+              { id: 'monthly', label: 'Monthly' },
               { id: 'source', label: 'By Source' },
               { id: 'stage', label: 'By Stage' },
               { id: 'charger', label: 'By Charger' },
@@ -363,6 +415,7 @@ export default function AnalyticsView({
             ))}
           </div>
           <span style={{ fontSize: 12, color: '#64748b' }}>
+            {summaryTab === 'monthly' && 'Closed last/this month vs expected to close'}
             {summaryTab === 'source' && 'Where leads are coming from'}
             {summaryTab === 'stage' && 'How many leads are at each stage'}
             {summaryTab === 'charger' && 'Most requested EV charger types'}
@@ -371,6 +424,97 @@ export default function AnalyticsView({
         </div>
 
         <div className="card-body">
+          {summaryTab === 'monthly' && (
+            <div>
+              <div className="monthly-pills">
+                <div className="monthly-pill closed">
+                  <div className="monthly-pill-label">Last Month Closed</div>
+                  <div className="monthly-pill-val tabular">
+                    {monthTotals.lastClosed} deals
+                  </div>
+                  <div className="monthly-pill-sub tabular">
+                    {formatINRCompact(monthTotals.lastValue)} revenue
+                  </div>
+                </div>
+                <div className="monthly-pill closed">
+                  <div className="monthly-pill-label">This Month Closed</div>
+                  <div className="monthly-pill-val tabular">
+                    {monthTotals.thisClosed} deals
+                  </div>
+                  <div className="monthly-pill-sub tabular">
+                    {formatINRCompact(monthTotals.thisValue)} revenue
+                  </div>
+                </div>
+                <div className="monthly-pill expected">
+                  <div className="monthly-pill-label">Expected to Close</div>
+                  <div className="monthly-pill-val tabular" style={{ color: '#1d4ed8' }}>
+                    {monthTotals.expectedCount} deals
+                  </div>
+                  <div className="monthly-pill-sub tabular">
+                    {formatINRCompact(monthTotals.expectedValue)} upcoming
+                  </div>
+                </div>
+              </div>
+
+              <div className="chart-box" style={{ height: 220, marginBottom: 16 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthlyData} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+                    <XAxis
+                      dataKey="month"
+                      tick={{ fontSize: 12, fill: '#475569', fontWeight: 600 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      tick={{ fontSize: 12, fill: '#64748b' }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip content={<CleanTooltip />} />
+                    <Bar dataKey="Closed" fill="#059669" radius={[6, 6, 0, 0]} maxBarSize={42} />
+                    <Bar dataKey="Expected" fill="#2563EB" radius={[6, 6, 0, 0]} maxBarSize={42} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div style={{ overflowX: 'auto' }}>
+                <table className="simple-table">
+                  <thead>
+                    <tr>
+                      <th>Month</th>
+                      <th>Closed (Won)</th>
+                      <th>Closed Value</th>
+                      <th>Expected to Close</th>
+                      <th>Expected Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {monthlyData.map((row) => (
+                      <tr key={row.month}>
+                        <td>
+                          <strong>{row.month}</strong>{' '}
+                          <span style={{ fontSize: 11.5, color: '#64748b' }}>
+                            ({row.tag})
+                          </span>
+                        </td>
+                        <td className="tabular" style={{ fontWeight: 700, color: '#059669' }}>
+                          {row.Closed}
+                        </td>
+                        <td className="tabular">{formatINRCompact(row.closedValue)}</td>
+                        <td className="tabular" style={{ fontWeight: 700, color: '#2563eb' }}>
+                          {row.Expected}
+                        </td>
+                        <td className="tabular">{formatINRCompact(row.expectedValue)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
           {summaryTab === 'source' && (
             <div className="chart-box" style={{ height: 260 }}>
               <ResponsiveContainer width="100%" height="100%">

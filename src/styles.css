@@ -2187,6 +2187,57 @@ textarea {
   }
 }
 
+/* ==================== MONTH-WISE SUMMARY ==================== */
+.monthly-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.monthly-pill {
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 13px 15px;
+  background: var(--bg);
+}
+
+.monthly-pill.closed {
+  background: #f0fdf4;
+  border-color: var(--primary-border);
+}
+
+.monthly-pill.expected {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.monthly-pill-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.monthly-pill-val {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text);
+  margin-top: 2px;
+}
+
+.monthly-pill-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 1px;
+}
+
+@media (max-width: 680px) {
+  .monthly-pills {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ==================== MOBILE-NATIVE UX (BOTTOM NAV, CARDS, SHEETS) ==================== */
 .mobile-search-toggle {
   display: none;

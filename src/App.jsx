@@ -30,7 +30,7 @@ import QuotesView from './components/QuotesView.jsx';
 import LeadFormModal from './components/LeadFormModal.jsx';
 import LeadDetailDrawer from './components/LeadDetailDrawer.jsx';
 
-const STORAGE_KEY = 'voltgrid_ev_crm_v5';
+const STORAGE_KEY = 'voltgrid_ev_crm_v6';
 
 function loadStore() {
   try {

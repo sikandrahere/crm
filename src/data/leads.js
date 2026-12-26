@@ -181,6 +181,40 @@ export function getPersonDailyTarget(leads, person) {
   return { target, doneToday, remaining, pct, activeCount: active.length };
 }
 
+// Month helper for month-wise closed vs expected summary
+export function getMonthKey(dateStr) {
+  if (!dateStr || String(dateStr).length < 7) return null;
+  return String(dateStr).slice(0, 7); // YYYY-MM
+}
+
+export function getMonthOffsetKey(offsetMonths = 0) {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + offsetMonths);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export function getMonthLabel(monthKey) {
+  if (!monthKey) return '';
+  const [y, m] = monthKey.split('-').map(Number);
+  if (!y || !m) return monthKey;
+  return new Date(y, m - 1, 1).toLocaleDateString('en-IN', {
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+export function getLeadClosedMonth(lead) {
+  const dates = [
+    lead.call4Date,
+    lead.call3Date,
+    lead.call2Date,
+    lead.call1Date,
+    lead.date,
+  ].filter(Boolean);
+  return getMonthKey(dates[0]);
+}
+
 export function formatINR(value) {
   const num = Number(value) || 0;
   return new Intl.NumberFormat('en-IN', {
@@ -309,6 +343,56 @@ export function exportLeadsToCSV(leads) {
 
 export function createInitialLeads() {
   return [
+    {
+      id: 'EV-121',
+      date: relativeDate(-46),
+      owner: 'Vivek',
+      customerName: 'Royal Heritage Hotel',
+      contact: '9829088112',
+      variant: '60kW DC Fast',
+      leadSource: 'Referral',
+      state: 'Rajasthan',
+      cityArea: 'Jaipur / MI Road',
+      ownershipType: 'Single Ownership',
+      areaType: 'City Area',
+      siteCondition: 'Ready / Power OK',
+      call1Date: relativeDate(-45),
+      call1Remark: 'Wants guest EV fast charger in portico.',
+      call2Date: relativeDate(-40),
+      call2Remark: 'Site survey clear, load available.',
+      call3Date: relativeDate(-35),
+      call3Remark: 'PO issued with full advance.',
+      call4Date: relativeDate(-32),
+      call4Remark: 'Installed & closed last month.',
+      nextFollowUpDate: '',
+      status: 'Won',
+      dealValue: 1280000,
+    },
+    {
+      id: 'EV-122',
+      date: relativeDate(-42),
+      owner: 'Rahul',
+      customerName: 'CityLine EV Autos',
+      contact: '9900456123',
+      variant: '30kW DC Fast',
+      leadSource: 'IndiaMART',
+      state: 'Karnataka',
+      cityArea: 'Bengaluru / Electronic City',
+      ownershipType: 'Co-ownership',
+      areaType: 'City Area',
+      siteCondition: 'Ready / Power OK',
+      call1Date: relativeDate(-41),
+      call1Remark: 'Fleet showroom fast charger enquiry.',
+      call2Date: relativeDate(-36),
+      call2Remark: 'Approved final price with 1-yr AMC.',
+      call3Date: relativeDate(-31),
+      call3Remark: 'Deal closed & commissioned last month.',
+      call4Date: '',
+      call4Remark: '',
+      nextFollowUpDate: '',
+      status: 'Won',
+      dealValue: 670000,
+    },
     {
       id: 'EV-119',
       date: relativeDate(0),
@@ -580,7 +664,7 @@ export function createInitialLeads() {
       call3Remark: 'CFO reviewing 3-year ROI projection sheet.',
       call4Date: '',
       call4Remark: '',
-      nextFollowUpDate: relativeDate(2),
+      nextFollowUpDate: relativeDate(12),
       status: 'Quote Sent',
       dealValue: 2350000,
     },
@@ -730,7 +814,7 @@ export function createInitialLeads() {
       call3Remark: 'Legal team checking 5-year site lease clause.',
       call4Date: '',
       call4Remark: '',
-      nextFollowUpDate: relativeDate(4),
+      nextFollowUpDate: relativeDate(16),
       status: 'Negotiation',
       dealValue: 1290000,
     },
